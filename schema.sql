@@ -1,0 +1,53 @@
+-- Tables for BomForecastTracking. Load into an empty database, e.g.: mariadb bom < schema.sql
+
+CREATE TABLE `daily_forecast` (
+  `forecast_date` date NOT NULL,
+  `forecast_min` decimal(4,1) DEFAULT NULL,
+  `forecast_max` decimal(4,1) DEFAULT NULL,
+  `forecast_uv` decimal(4,1) DEFAULT NULL COMMENT 'BOM clear-sky max UV index',
+  `uv_protect_start` time DEFAULT NULL COMMENT 'sun protection recommended from (local)',
+  `uv_protect_end` time DEFAULT NULL,
+  `forecast_rain_chance` tinyint(3) unsigned DEFAULT NULL COMMENT 'chance of any rain (0.2mm+), %',
+  `forecast_rain_75` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 75% chance of being exceeded',
+  `forecast_rain_50` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 50% chance of being exceeded',
+  `forecast_rain_25` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 25% chance of being exceeded',
+  `forecast_rain_10` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 10% chance of being exceeded',
+  `forecast_rain_10mm_chance` tinyint(3) unsigned DEFAULT NULL COMMENT 'chance of 10mm+, %',
+  `forecast_rain_25mm_chance` tinyint(3) unsigned DEFAULT NULL COMMENT 'chance of 25mm+, %',
+  `icon_code` tinyint(3) unsigned DEFAULT NULL,
+  `description` varchar(32) DEFAULT NULL,
+  `forecast_logged_at` datetime DEFAULT NULL,
+  `actual_min` decimal(4,1) DEFAULT NULL,
+  `actual_min_time` datetime DEFAULT NULL,
+  `actual_max` decimal(4,1) DEFAULT NULL,
+  `actual_max_time` datetime DEFAULT NULL,
+  `actual_count` smallint(5) unsigned DEFAULT NULL COMMENT 'weewx readings that day; 288 = complete',
+  `actual_uv` decimal(4,1) DEFAULT NULL,
+  `actual_uv_time` datetime DEFAULT NULL,
+  `actual_uv_count` smallint(5) unsigned DEFAULT NULL,
+  `actual_uv_logged_at` datetime DEFAULT NULL,
+  `actual_rain` decimal(5,1) DEFAULT NULL COMMENT 'weewx rain, local midnight to midnight, mm',
+  `actual_rain_count` smallint(5) unsigned DEFAULT NULL,
+  `actual_rain_logged_at` datetime DEFAULT NULL,
+  `actual_logged_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`forecast_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `forecast_lead` (
+  `forecast_date` date NOT NULL COMMENT 'day being forecast',
+  `lead_days` tinyint(3) unsigned NOT NULL COMMENT 'days before forecast_date it was issued; 1 = the day before',
+  `forecast_min` decimal(4,1) DEFAULT NULL,
+  `forecast_max` decimal(4,1) DEFAULT NULL,
+  `forecast_uv` decimal(4,1) DEFAULT NULL COMMENT 'BOM clear-sky max UV index',
+  `forecast_rain_chance` tinyint(3) unsigned DEFAULT NULL COMMENT 'chance of any rain (0.2mm+), %',
+  `forecast_rain_75` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 75% chance of being exceeded',
+  `forecast_rain_50` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 50% chance of being exceeded',
+  `forecast_rain_25` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 25% chance of being exceeded',
+  `forecast_rain_10` decimal(5,1) DEFAULT NULL COMMENT 'mm with a 10% chance of being exceeded',
+  `forecast_rain_10mm_chance` tinyint(3) unsigned DEFAULT NULL COMMENT 'chance of 10mm+, %',
+  `forecast_rain_25mm_chance` tinyint(3) unsigned DEFAULT NULL COMMENT 'chance of 25mm+, %',
+  `icon_code` tinyint(3) unsigned DEFAULT NULL,
+  `description` varchar(32) DEFAULT NULL,
+  `logged_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`forecast_date`,`lead_days`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='BOM forecasts issued 1+ days ahead; actuals are in daily_forecast';

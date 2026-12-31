@@ -1,0 +1,14 @@
+<?php
+// Copy to config.php and fill in. config.php is ignored by git.
+return [
+	'db' => ['host' => 'localhost', 'name' => 'bom', 'user' => '', 'pass' => ''],
+	// WeeWX's database, on the same server. The account above needs SELECT on it.
+	'weewx_db' => 'weewx',
+	// BoM's grid square for your town, 'x/y'. See the README for how to find it.
+	'grid' => '',
+	'timezone' => 'Australia/Sydney',
+	// Optional: files to load that provide mqttpublish($topic, $payload, $retain), to also publish the forecast.
+	'mqtt_includes' => [],
+	'mqtt_topic' => 'website/forecast',
+	'icon_path' => '/bom/',            // where the web page that shows it keeps the icons
+];
