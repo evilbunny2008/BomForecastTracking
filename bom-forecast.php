@@ -3,6 +3,9 @@
 	// Logs BOM's daily forecasts and, once each day is over, what the weather station measured.
 	// --log-today  log today's forecast even if it already is
 	// --from-cron  wait 30 seconds to 5 minutes first, so not everyone asks BOM at the same moment
+	if(PHP_SAPI !== "cli")	// it sits next to index.php, so a web server could be asked to run it
+		exit;
+
 	$cfg = require(__DIR__ . "/config.php");
 	date_default_timezone_set($cfg["timezone"]);
 	foreach($cfg["mqtt_includes"] as $f)
