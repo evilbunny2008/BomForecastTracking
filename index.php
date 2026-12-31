@@ -1,6 +1,10 @@
 <?php
 	$cfg = require(__DIR__ . "/config.php");
-	date_default_timezone_set($cfg["timezone"]);
+	require_once(__DIR__ . "/locations.php");
+	$locations = locations($cfg);
+	$key = (isset($_GET["loc"]) && is_string($_GET["loc"]) && isset($locations[$_GET["loc"]])) ? $_GET["loc"] : (string)array_key_first($locations);
+	$loc = $locations[$key];
+	date_default_timezone_set($loc["timezone"]);
 
 	$ranges = array(30 => "30 days", 90 => "90 days", 365 => "1 year", 0 => "All");
 	$days = isset($_GET["days"]) ? (int)$_GET["days"] : 30;
@@ -35,9 +39,12 @@
 	{
 		mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 		$db = new mysqli($cfg["db"]["host"], $cfg["db"]["user"], $cfg["db"]["pass"], $cfg["db"]["name"]);
-		$range = " AND d.forecast_date <= CURDATE()";
+		// The key is one from config.php, never the visitor's text. Dates are the location's own.
+		$here = "'" . $db->real_escape_string($key) . "'";
+		$today = "'" . date("Y-m-d") . "'";
+		$range = " AND d.location = " . $here . " AND d.forecast_date <= " . $today;
 		if($days > 0)
-			$range .= " AND d.forecast_date > CURDATE() - INTERVAL " . $days . " DAY";
+			$range .= " AND d.forecast_date > " . $today . " - INTERVAL " . $days . " DAY";
 		$actuals = "d.actual_min, d.actual_min_time, d.actual_max, d.actual_max_time, d.actual_count,
 				d.actual_uv, d.actual_uv_time, d.actual_rain";
 		$rain = "forecast_rain_chance, forecast_rain_75, forecast_rain_50, forecast_rain_25, forecast_rain_10,
@@ -52,8 +59,8 @@
 			$sql = "SELECT l.forecast_date, l.forecast_min, l.forecast_max, l.forecast_uv, NULL AS uv_protect_start,
 					NULL AS uv_protect_end, " . $rainOf("l") . ", l.description, l.logged_at AS forecast_logged_at, " . $actuals . "
 				FROM forecast_lead l
-				LEFT JOIN daily_forecast d ON d.forecast_date = l.forecast_date
-				WHERE l.lead_days = " . $lead . str_replace("d.forecast_date", "l.forecast_date", $range);
+				LEFT JOIN daily_forecast d ON d.location = l.location AND d.forecast_date = l.forecast_date
+				WHERE l.lead_days = " . $lead . str_replace(array("d.location", "d.forecast_date"), array("l.location", "l.forecast_date"), $range);
 		$res = $db->query($sql . " ORDER BY forecast_date");
 		while($r = $res->fetch_assoc())
 			$rows[] = numRow($r);
@@ -65,12 +72,12 @@
 			UNION ALL
 			SELECT l.lead_days, l.forecast_min, l.forecast_max, l.forecast_uv, " . $rainOf("l") . ",
 					d.actual_min, d.actual_max, d.actual_uv, d.actual_rain
-				FROM forecast_lead l JOIN daily_forecast d ON d.forecast_date = l.forecast_date
+				FROM forecast_lead l JOIN daily_forecast d ON d.location = l.location AND d.forecast_date = l.forecast_date
 				WHERE d.actual_logged_at IS NOT NULL" . $range);
 		while($r = $res->fetch_assoc())
 			$leadRows[(int)$r["lead_days"]][] = numRow($r);
 
-		$leadSince = $db->query("SELECT DATE(MIN(logged_at)) FROM forecast_lead")->fetch_row()[0];
+		$leadSince = $db->query("SELECT DATE(MIN(logged_at)) FROM forecast_lead WHERE location = " . $here)->fetch_row()[0];
 	}
 	catch(mysqli_sql_exception $e)
 	{
@@ -136,8 +143,14 @@
 				"Rain" => rainStats($leadRows[$l]),
 			);
 
-	// Query string for links, keeping the other filter.
-	function qs($days, $lead) { return "?days=" . $days . ($lead ? "&amp;lead=" . $lead : ""); }
+	// Query string for links, keeping the other filters. The first location is the default, so it isn't named.
+	function qs($days, $lead, $to = null)
+	{
+		global $key, $locations;
+		$to = (string)($to ?? $key);
+		return "?days=" . $days . ($lead ? "&amp;lead=" . $lead : "")
+			. ($to !== (string)array_key_first($locations) ? "&amp;loc=" . rawurlencode($to) : "");
+	}
 
 	// Tile groups: name => stats, unit, words for a positive / negative bias.
 	$tileGroups = array(
@@ -187,7 +200,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Forecast vs actual</title>
+<title>Forecast vs actual<?= count($locations) > 1 ? " - " . h($loc["name"]) : "" ?></title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
 	.viz-root {
@@ -269,11 +282,21 @@
 </head>
 <body>
 <div class="viz-root">
-	<h1>Forecast vs actual</h1>
-	<p class="sub">BOM forecast (latest logged by 06:10<?= $lead ? ", " . h(strtolower($leads[$lead])) . " the day" : "" ?>) compared with weewx readings. Differences are forecast minus actual, so a positive number means the forecast was too warm (or UV too high).
+	<h1>Forecast vs actual<?= count($locations) > 1 ? " &middot; " . h($loc["name"]) : "" ?></h1>
+	<p class="sub">BOM forecast (latest logged by early morning<?= $lead ? ", " . h(strtolower($leads[$lead])) . " the day" : "" ?>) compared with <?= $loc["weewx_db"] == "" && $loc["bom_station"] != "" ? "readings from BOM's own station there" : "weewx readings" ?>. Differences are forecast minus actual, so a positive number means the forecast was too warm (or UV too high).
 		BOM's UV figure is the clear-sky maximum, so cloud will pull the actual reading below it.
-		Rain is midnight to midnight; a rain day is 0.2mm or more.</p>
+		Rain is midnight to midnight; a rain day is 0.2mm or more.<?php if($loc["weewx_db"] == "" && $loc["bom_station"] != ""): ?>
 
+		The station's maximum covers 6am to 9pm and its minimum 6pm the evening before to 9am. It gives no UV.<?php endif; ?></p>
+
+<?php if(count($locations) > 1): ?>
+	<div class="filters">
+		<span class="flabel">Location</span>
+<?php foreach($locations as $k => $l): ?>
+		<a href="<?= qs($days, $lead, $k) ?>"<?= (string)$k === $key ? ' class="on"' : '' ?>><?= h($l["name"]) ?></a>
+<?php endforeach; ?>
+	</div>
+<?php endif; ?>
 	<div class="filters">
 		<span class="flabel">Period</span>
 <?php foreach($ranges as $d => $label): ?>
@@ -292,13 +315,18 @@
 <?php endif; ?>
 
 <?php if(!$maxStats && !$minStats && !$uvStats && !$rainStats): ?>
-	<div class="empty">No days with both a forecast and an actual reading yet<?= $days ? " in the last " . h($ranges[$days]) : "" ?>.
+	<div class="empty">
+<?php if($loc["weewx_db"] == "" && $loc["bom_station"] == ""): ?>
+		There is no weather station set for <?= h($loc["name"]) ?>, so its forecasts are logged but not compared.</div>
+<?php else: ?>
+		No days with both a forecast and an actual reading yet<?= $days ? " in the last " . h($ranges[$days]) : "" ?>.
 <?php if($lead == 0): ?>
 		<br>The first comparison appears the morning after the first 6am forecast is logged.
 <?php else: $start = $leadSince ? strtotime($leadSince) : strtotime("tomorrow"); ?>
 		<br>Forecasts made days ahead are logged from <?= h(date("j M Y", $start)) ?>, so the first
 		<?= h(strtolower($leads[$lead])) ?> comparison appears on <?= h(date("j M Y", strtotime("+" . ($lead + 1) . " days", $start))) ?>.
 <?php endif; ?></div>
+<?php endif; ?>
 <?php else: ?>
 	<div class="tiles">
 <?php foreach($tileGroups as $name => list($s, $unit, $warm, $cool)): if(!$s) continue; ?>

@@ -5,6 +5,7 @@ A way of keeping tabs on how accurate the BoM forecasts for your locale are.
 It logs the Bureau of Meteorology's daily forecast for your town, then compares it with what your own
 [WeeWX](https://weewx.com) weather station measured: maximum, minimum, UV and rain, for forecasts made on the day and up to
 6 days ahead. A web page shows the average miss, any lean (too warm, too wet) and graphs.
+It can track several places, each compared with its own station or one of BoM's.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/dark.png">
@@ -17,7 +18,8 @@ It logs the Bureau of Meteorology's daily forecast for your town, then compares 
 
 - PHP 8 with `mysqli`
 - MariaDB or MySQL
-- WeeWX storing to a database on the same server, in °C and mm
+- For each place you want to compare, WeeWX storing to a database on the same server, in °C and mm, or a BoM station nearby
+- PHP's `simplexml`, if you use BoM's stations
 
 ## Setting up
 
@@ -34,7 +36,7 @@ Then:
     cp config.php.sample config.php
     chown root:www-data config.php && chmod 640 config.php
 
-Edit `config.php`. `grid` is the square BoM uses for your town, written `x/y`. This unofficial
+Edit `config.php`. Each location's `grid` is the square BoM uses for that town, written `x/y`. This unofficial
 [description of the API](https://github.com/bremor/bureau_of_meteorology/blob/main/api%20doc/NewAPI.md) shows where it is given.
 Your grid shows roughly where you live, so keep it to yourself. `config.php` is ignored by git.
 
@@ -49,11 +51,47 @@ midnight. Finished days are filled in from WeeWX.
 Point your web server at the folder to see `index.php`. The first comparison appears the day after the first forecast.
 The page has no login, so keep it on your own network.
 
+## More than one location
+
+Add each to `locations` in `config.php`, under a short key such as `farm`. The key goes in the database, so don't change it
+later. The page shows a button for each, and opens on the first.
+
+    'farm' => ['name' => 'Farm', 'grid' => 'x/y', 'weewx_db' => 'weewx_farm', 'timezone' => 'Australia/Perth'],
+
+- **`weewx_db`**: a WeeWX database on the same server. The account needs `SELECT` on it, as above. Without a station of either kind, the
+  forecasts are logged but there is nothing to compare them with.
+- **`bom_station`**: instead of `weewx_db`, one of BoM's own stations. See below.
+- **`timezone`**: only needed if it differs from the main one. It should match the timezone that station's WeeWX runs in.
+- **`mqtt_topic`**: only needed to publish that location too. Use a different topic for each.
+
+Trouble with one location doesn't stop the others. Two stations in the same town can share a `grid`, and BoM is only asked once.
+
+### Using a BoM station
+
+`bom_station` is the state's observations product and the station's number, such as `IDN60920/066214` for Sydney (Observatory Hill). The
+products are `IDN60920` (NSW and ACT), `IDV60920`, `IDQ60920`, `IDS60920`, `IDW60920`, `IDT60920` and `IDD60920`, in
+`ftp://ftp.bom.gov.au/anon/gen/fwo/`. The number is the `bom-id` in there. Pick one with the type `AWS`: the others are
+read by hand and leave out the maximum and minimum.
+
+The feed only gives the present, so the day's figures come from the runs at about 9am, 9pm and midnight, and are kept in
+`data/` until the day is over. The cron line above does that. If the computer is off at those times, that day has gaps. Rain
+starts with the second midnight, as BoM measures it from 9am to 9am and it has to be split at midnight. There is no UV.
+
+### Upgrading from a version with one location
+
+Run this once **before** updating the files, as a database account that can alter the tables. What is there already becomes
+the location `home`:
+
+    mariadb -u root -p bom < upgrade-locations.sql
+
+An old `config.php` with `grid` and `weewx_db` at the top still works, as a single location called `home`. If you move it to
+the new layout, keep `home` as its key.
+
 ## MQTT
 
 To publish the forecast as well, list the files that provide `mqttpublish($topic, $payload, $retain)` in `mqtt_includes`,
 such as `MQTThelper.php` from [MQTTv5Client](https://github.com/evilbunny2008/MQTTv5Client) and the file with its login.
-It sends `website/forecast/day` and `website/forecast/days`. The icons they name are not included here.
+It sends `website/forecast/day` and `website/forecast/days` for the first location. The icons they name are not included here.
 
 ## About the data
 

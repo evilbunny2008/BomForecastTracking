@@ -2,13 +2,23 @@
 // Copy to config.php and fill in. config.php is ignored by git.
 return [
 	'db' => ['host' => 'localhost', 'name' => 'bom', 'user' => '', 'pass' => ''],
-	// WeeWX's database, on the same server. The account above needs SELECT on it.
-	'weewx_db' => 'weewx',
-	// BoM's grid square for your town, 'x/y'. See the README for how to find it.
-	'grid' => '',
 	'timezone' => 'Australia/Sydney',
+	// The places to track, the main one first. The keys go in the database, so don't change them later.
+	'locations' => [
+		'home' => [
+			'name' => 'Home',
+			// BoM's grid square for the town, 'x/y'. See the README for how to find it.
+			'grid' => '',
+			// WeeWX's database for a station there, on the same server. The account above needs SELECT on it.
+			// Or use one of BoM's own stations: 'bom_station' => 'IDN60920/066214'. See the README.
+			// With neither, the forecast is logged without anything to compare it with.
+			'weewx_db' => 'weewx',
+		],
+		// 'farm' => ['name' => 'Farm', 'grid' => '', 'bom_station' => 'IDN60920/066214'],
+		// Each can also have its own 'timezone' and 'mqtt_topic'.
+	],
 	// Optional: files to load that provide mqttpublish($topic, $payload, $retain), to also publish the forecast.
 	'mqtt_includes' => [],
-	'mqtt_topic' => 'website/forecast',
+	'mqtt_topic' => 'website/forecast', // for the first location; others are only sent if they have their own
 	'icon_path' => '/bom/',            // where the web page that shows it keeps the icons
 ];

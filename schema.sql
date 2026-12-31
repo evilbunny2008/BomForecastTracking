@@ -1,6 +1,7 @@
 -- Tables for BomForecastTracking. Load into an empty database, e.g.: mariadb bom < schema.sql
 
 CREATE TABLE `daily_forecast` (
+  `location` varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'home' COMMENT 'key in config.php',
   `forecast_date` date NOT NULL,
   `forecast_min` decimal(4,1) DEFAULT NULL,
   `forecast_max` decimal(4,1) DEFAULT NULL,
@@ -30,10 +31,11 @@ CREATE TABLE `daily_forecast` (
   `actual_rain_count` smallint(5) unsigned DEFAULT NULL,
   `actual_rain_logged_at` datetime DEFAULT NULL,
   `actual_logged_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`forecast_date`)
+  PRIMARY KEY (`location`,`forecast_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE `forecast_lead` (
+  `location` varchar(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'home' COMMENT 'key in config.php',
   `forecast_date` date NOT NULL COMMENT 'day being forecast',
   `lead_days` tinyint(3) unsigned NOT NULL COMMENT 'days before forecast_date it was issued; 1 = the day before',
   `forecast_min` decimal(4,1) DEFAULT NULL,
@@ -49,5 +51,5 @@ CREATE TABLE `forecast_lead` (
   `icon_code` tinyint(3) unsigned DEFAULT NULL,
   `description` varchar(32) DEFAULT NULL,
   `logged_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`forecast_date`,`lead_days`)
+  PRIMARY KEY (`location`,`forecast_date`,`lead_days`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='BOM forecasts issued 1+ days ahead; actuals are in daily_forecast';
