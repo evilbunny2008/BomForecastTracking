@@ -6,6 +6,13 @@ It logs the Bureau of Meteorology's daily forecast for your town, then compares 
 [WeeWX](https://weewx.com) weather station measured: maximum, minimum, UV and rain, for forecasts made on the day and up to
 6 days ahead. A web page shows the average miss, any lean (too warm, too wet) and graphs.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/dark.png">
+  <img src="screenshots/light.png" alt="The page: tiles with the average miss for maximum, minimum, UV and rain, a table by how far ahead the forecast was made, and graphs of forecast and actual">
+</picture>
+
+*Made-up data, not a real town's weather or a measure of BoM's accuracy.*
+
 ## What you need
 
 - PHP 8 with `mysqli`
