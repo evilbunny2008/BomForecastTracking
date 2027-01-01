@@ -32,7 +32,7 @@
 	}
 
 	// Fill in finished days that have a forecast but no actuals yet.
-	function wuActuals($db, $key, $station, $wantRain, $wuKey)
+	function wuActuals($db, $key, $station, $wantRain, $wuKey, $wantUv = true)
 	{
 		$stmt = $db->prepare("SELECT forecast_date, actual_logged_at, actual_rain_logged_at FROM daily_forecast
 			WHERE location = ? AND forecast_date < ? AND forecast_date >= ? AND forecast_logged_at IS NOT NULL
@@ -60,7 +60,7 @@
 						if($min === null || $lo < $min[0])
 							$min = array($lo, $o["obsTimeLocal"]);
 					}
-					if(isset($o["uvHigh"]))
+					if($wantUv && isset($o["uvHigh"]))
 					{
 						$nUv++;
 						if($uv === null || $o["uvHigh"] > $uv[0])

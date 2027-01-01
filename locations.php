@@ -18,6 +18,7 @@
 				"weewx_db" => $l["weewx_db"] ?? "",
 				"bom_station" => $l["bom_station"] ?? "",
 				"wu_station" => $l["wu_station"] ?? "",
+				"wu_uv" => $l["wu_uv"] ?? true,
 				"bom_rain_gauge" => $l["bom_rain_gauge"] ?? "",	// used for rain whatever the source
 				// The first of these that is set is the one used.
 				"source" => ($l["weewx_db"] ?? "") != "" ? "weewx" : (($l["bom_station"] ?? "") != "" ? "bom"

@@ -90,6 +90,9 @@ Nobody checks these stations, so compare a few weeks with a station you trust fi
 afternoons means it sits in the sun; no rain when the neighbours had some means a blocked gauge. Days with under 260 of the 288
 readings are left out, and missing days are looked for again for a week.
 
+UV sensors on home stations often read low in strong sun, or fade with age. If a station's UV can't be trusted, add `'wu_uv' => false`
+to the location to leave it out and keep the rest.
+
 ### Using a BoM rain gauge
 
 `bom_rain_gauge` takes the rain from one of BoM's gauges instead, whichever kind of station the rest comes from. Many towns

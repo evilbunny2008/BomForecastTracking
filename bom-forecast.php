@@ -130,7 +130,7 @@
 				if($loc["source"] == "bom")
 					bomStationActuals($db, $key, $loc["bom_station"], $loc["bom_rain_gauge"] == "");
 				else
-					wuActuals($db, $key, $loc["wu_station"], $loc["bom_rain_gauge"] == "", $cfg["wu_key"] ?? "");
+					wuActuals($db, $key, $loc["wu_station"], $loc["bom_rain_gauge"] == "", $cfg["wu_key"] ?? "", $loc["wu_uv"]);
 			}
 			catch(Exception $e)
 			{
