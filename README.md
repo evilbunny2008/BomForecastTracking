@@ -93,6 +93,13 @@ readings are left out, and missing days are looked for again for a week.
 UV sensors on home stations often read low in strong sun, or fade with age. If a station's UV can't be trusted, add `'wu_uv' => false`
 to the location to leave it out and keep the rest.
 
+To take only the UV from a station, such as for a location that uses a BoM station, set `wu_uv_station` instead. `wu_uv_factor` corrects
+a faded sensor:
+
+    'bom_station' => 'IDN60920/066214', 'wu_uv_station' => 'IEXAMPLE1', 'wu_uv_factor' => 1.2,
+
+One way to find the factor is to compare the sunniest days of a month when the sensor was new with the same month now. Check it again every year.
+
 ### Using a BoM rain gauge
 
 `bom_rain_gauge` takes the rain from one of BoM's gauges instead, whichever kind of station the rest comes from. Many towns

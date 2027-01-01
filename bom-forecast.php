@@ -138,6 +138,18 @@
 			}
 		}
 
+		if($db !== null && $loc["wu_uv_station"] != "" && $loc["source"] != "weewx")
+		{
+			try
+			{
+				wuUvActuals($db, $key, $loc["wu_uv_station"], $loc["wu_uv_factor"], $cfg["wu_key"] ?? "");
+			}
+			catch(Exception $e)
+			{
+				complain("UV readings: " . $e->getMessage());
+			}
+		}
+
 		if($db !== null && $loc["bom_rain_gauge"] != "")
 		{
 			try

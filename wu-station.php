@@ -93,3 +93,33 @@
 			}
 		}
 	}
+
+	// Just the UV, for a location whose other readings come from elsewhere ('wu_uv_station'). $factor corrects
+	// a sensor that has faded.
+	function wuUvActuals($db, $key, $station, $factor, $wuKey)
+	{
+		if($factor <= 0)
+			throw new Exception("'wu_uv_factor' has to be above 0");
+
+		$stmt = $db->prepare("SELECT forecast_date FROM daily_forecast WHERE location = ? AND forecast_date < ? AND forecast_date >= ?
+			AND forecast_logged_at IS NOT NULL AND actual_uv_logged_at IS NULL ORDER BY forecast_date");
+		$stmt->execute(array($key, date("Y-m-d"), date("Y-m-d", strtotime("-" . WU_DAYS . " days"))));
+
+		foreach($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $day)
+		{
+			$uv = null;
+			$n = 0;
+			foreach(wuDay($station, $day["forecast_date"], $wuKey) as $o)
+				if(isset($o["uvHigh"]))
+				{
+					$n++;
+					if($uv === null || $o["uvHigh"] > $uv[0])
+						$uv = array($o["uvHigh"], $o["obsTimeLocal"]);
+				}
+
+			if($n >= WU_ENOUGH)
+				$db->prepare("UPDATE daily_forecast SET actual_uv = ?, actual_uv_time = ?, actual_uv_count = ?, actual_uv_logged_at = ?
+						WHERE location = ? AND forecast_date = ?")->execute(array(round($uv[0] * $factor, 1), $uv[1], $n,
+					date("Y-m-d H:i:s"), $key, $day["forecast_date"]));
+		}
+	}

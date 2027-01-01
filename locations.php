@@ -18,7 +18,9 @@
 				"weewx_db" => $l["weewx_db"] ?? "",
 				"bom_station" => $l["bom_station"] ?? "",
 				"wu_station" => $l["wu_station"] ?? "",
-				"wu_uv" => $l["wu_uv"] ?? true,
+				"wu_uv" => ($l["wu_uv"] ?? true) && ($l["wu_uv_station"] ?? "") == "",
+				"wu_uv_station" => $l["wu_uv_station"] ?? "",	// used for UV, unless that comes from WeeWX
+				"wu_uv_factor" => (float)($l["wu_uv_factor"] ?? 1),
 				"bom_rain_gauge" => $l["bom_rain_gauge"] ?? "",	// used for rain whatever the source
 				// The first of these that is set is the one used.
 				"source" => ($l["weewx_db"] ?? "") != "" ? "weewx" : (($l["bom_station"] ?? "") != "" ? "bom"
