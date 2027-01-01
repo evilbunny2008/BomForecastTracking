@@ -1,5 +1,5 @@
 <?php
-	// The places being tracked, from config.php: key => name, grid, weewx_db, bom_station, timezone, mqtt_topic.
+	// The places being tracked, from config.php: key => name, grid, timezone, mqtt_topic and where its actual readings come from.
 	// A config.php from before there were several has no 'locations'; its one place becomes 'home'.
 	function locations($cfg)
 	{
@@ -16,7 +16,12 @@
 				"name" => $l["name"] ?? (string)$key,
 				"grid" => $l["grid"] ?? "",
 				"weewx_db" => $l["weewx_db"] ?? "",
-				"bom_station" => $l["bom_station"] ?? "",	// only used without a weewx_db
+				"bom_station" => $l["bom_station"] ?? "",
+				"wu_station" => $l["wu_station"] ?? "",
+				"bom_rain_gauge" => $l["bom_rain_gauge"] ?? "",	// used for rain whatever the source
+				// The first of these that is set is the one used.
+				"source" => ($l["weewx_db"] ?? "") != "" ? "weewx" : (($l["bom_station"] ?? "") != "" ? "bom"
+					: (($l["wu_station"] ?? "") != "" ? "wu" : "")),
 				"timezone" => $l["timezone"] ?? $cfg["timezone"],
 				// Only the first place uses the main topic by default, so the others can't overwrite it.
 				"mqtt_topic" => $l["mqtt_topic"] ?? (count($out) == 0 ? ($cfg["mqtt_topic"] ?? "") : ""),

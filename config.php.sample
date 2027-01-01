@@ -11,12 +11,15 @@ return [
 			'grid' => '',
 			// WeeWX's database for a station there, on the same server. The account above needs SELECT on it.
 			// Or use one of BoM's own stations: 'bom_station' => 'IDN60920/066214'. See the README.
-			// With neither, the forecast is logged without anything to compare it with.
+			// Or somebody's station on Weather Underground: 'wu_station' => 'IEXAMPLE1'. Needs the wu_key below.
+			// With none of them, the forecast is logged without anything to compare it with.
 			'weewx_db' => 'weewx',
 		],
 		// 'farm' => ['name' => 'Farm', 'grid' => '', 'bom_station' => 'IDN60920/066214'],
 		// Each can also have its own 'timezone' and 'mqtt_topic'.
 	],
+	// Only for Weather Underground stations. They give a key to people whose own station sends to them.
+	'wu_key' => '',
 	// Optional: files to load that provide mqttpublish($topic, $payload, $retain), to also publish the forecast.
 	'mqtt_includes' => [],
 	'mqtt_topic' => 'website/forecast', // for the first location; others are only sent if they have their own

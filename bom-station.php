@@ -90,7 +90,7 @@
 	}
 
 	// Read the feed, then fill in finished days that have a forecast but no actuals yet.
-	function bomStationActuals($db, $key, $station)
+	function bomStationActuals($db, $key, $station, $wantRain)
 	{
 		$all = is_file(BOM_STATION_FILE) ? json_decode(file_get_contents(BOM_STATION_FILE), true) : null;
 		$all = is_array($all) ? $all : array();
@@ -124,7 +124,7 @@
 				continue;
 			if(isset($d["max"]) || isset($d["min"]))
 				$temp->execute(array($d["min"] ?? null, $when($d["min_time"] ?? null), $d["max"] ?? null, $when($d["max_time"] ?? null), $now, $key, $date));
-			$mm = bomStationRain($days, $date);
+			$mm = $wantRain ? bomStationRain($days, $date) : null;
 			if($mm !== null)
 				$rain->execute(array($mm, $now, $key, $date));
 		}

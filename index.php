@@ -283,9 +283,9 @@
 <body>
 <div class="viz-root">
 	<h1>Forecast vs actual<?= count($locations) > 1 ? " &middot; " . h($loc["name"]) : "" ?></h1>
-	<p class="sub">BOM forecast (latest logged by early morning<?= $lead ? ", " . h(strtolower($leads[$lead])) . " the day" : "" ?>) compared with <?= $loc["weewx_db"] == "" && $loc["bom_station"] != "" ? "readings from BOM's own station there" : "weewx readings" ?>. Differences are forecast minus actual, so a positive number means the forecast was too warm (or UV too high).
+	<p class="sub">BOM forecast (latest logged by early morning<?= $lead ? ", " . h(strtolower($leads[$lead])) . " the day" : "" ?>) compared with <?= array("bom" => "readings from BOM's own station there", "wu" => "a private weather station's readings from Weather Underground")[$loc["source"]] ?? "weewx readings" ?><?= $loc["bom_rain_gauge"] != "" ? ", with the rain from a BOM gauge" : "" ?>. Differences are forecast minus actual, so a positive number means the forecast was too warm (or UV too high).
 		BOM's UV figure is the clear-sky maximum, so cloud will pull the actual reading below it.
-		Rain is midnight to midnight; a rain day is 0.2mm or more.<?php if($loc["weewx_db"] == "" && $loc["bom_station"] != ""): ?>
+		Rain is midnight to midnight; a rain day is 0.2mm or more.<?php if($loc["source"] == "bom"): ?>
 
 		The station's maximum covers 6am to 9pm and its minimum 6pm the evening before to 9am. It gives no UV.<?php endif; ?></p>
 
@@ -316,7 +316,7 @@
 
 <?php if(!$maxStats && !$minStats && !$uvStats && !$rainStats): ?>
 	<div class="empty">
-<?php if($loc["weewx_db"] == "" && $loc["bom_station"] == ""): ?>
+<?php if($loc["source"] == ""): ?>
 		There is no weather station set for <?= h($loc["name"]) ?>, so its forecasts are logged but not compared.</div>
 <?php else: ?>
 		No days with both a forecast and an actual reading yet<?= $days ? " in the last " . h($ranges[$days]) : "" ?>.

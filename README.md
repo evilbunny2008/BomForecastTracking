@@ -5,7 +5,7 @@ A way of keeping tabs on how accurate the BoM forecasts for your locale are.
 It logs the Bureau of Meteorology's daily forecast for your town, then compares it with what your own
 [WeeWX](https://weewx.com) weather station measured: maximum, minimum, UV and rain, for forecasts made on the day and up to
 6 days ahead. A web page shows the average miss, any lean (too warm, too wet) and graphs.
-It can track several places, each compared with its own station or one of BoM's.
+It can track several places, each compared with your own station, one of BoM's or one on Weather Underground.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/dark.png">
@@ -18,7 +18,8 @@ It can track several places, each compared with its own station or one of BoM's.
 
 - PHP 8 with `mysqli`
 - MariaDB or MySQL
-- For each place you want to compare, WeeWX storing to a database on the same server, in °C and mm, or a BoM station nearby
+- For each place you want to compare, WeeWX storing to a database on the same server, in °C and mm, or a station nearby that is
+  BoM's or on Weather Underground
 - PHP's `simplexml`, if you use BoM's stations
 
 ## Setting up
@@ -58,9 +59,11 @@ later. The page shows a button for each, and opens on the first.
 
     'farm' => ['name' => 'Farm', 'grid' => 'x/y', 'weewx_db' => 'weewx_farm', 'timezone' => 'Australia/Perth'],
 
-- **`weewx_db`**: a WeeWX database on the same server. The account needs `SELECT` on it, as above. Without a station of either kind, the
+- **`weewx_db`**: a WeeWX database on the same server. The account needs `SELECT` on it, as above. Without a station of any kind, the
   forecasts are logged but there is nothing to compare them with.
 - **`bom_station`**: instead of `weewx_db`, one of BoM's own stations. See below.
+- **`wu_station`**: instead of those, somebody's station on Weather Underground. See below.
+- **`bom_rain_gauge`**: optional, to take just the rain from a BoM gauge. See below.
 - **`timezone`**: only needed if it differs from the main one. It should match the timezone that station's WeeWX runs in.
 - **`mqtt_topic`**: only needed to publish that location too. Use a different topic for each.
 
@@ -76,6 +79,26 @@ read by hand and leave out the maximum and minimum.
 The feed only gives the present, so the day's figures come from the runs at about 9am, 9pm and midnight, and are kept in
 `data/` until the day is over. The cron line above does that. If the computer is off at those times, that day has gaps. Rain
 starts with the second midnight, as BoM measures it from 9am to 9am and it has to be split at midnight. There is no UV.
+
+### Using a station on Weather Underground
+
+If your own station sends to Weather Underground, they give you a free
+[API key](https://www.wunderground.com/member/api-keys) that also reads other people's. Put it in `wu_key`, and the station's
+ID in the location's `wu_station`.
+
+Nobody checks these stations, so compare a few weeks with a station you trust first. Reading far too warm on sunny
+afternoons means it sits in the sun; no rain when the neighbours had some means a blocked gauge. Days with under 260 of the 288
+readings are left out, and missing days are looked for again for a week.
+
+### Using a BoM rain gauge
+
+`bom_rain_gauge` takes the rain from one of BoM's gauges instead, whichever kind of station the rest comes from. Many towns
+have one, often at the post office. It is a three hourly rainfall bulletin and the gauge's name exactly as it appears there:
+
+    'bom_rain_gauge' => 'IDN60164/Some Post Office',
+
+The bulletins are HTML files in the same FTP folder, one for each region, titled "Three Hourly Rainfall Bulletin". Eight periods
+make up a day from midnight to midnight, so nothing has to be estimated.
 
 ### Upgrading from a version with one location
 

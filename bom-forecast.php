@@ -10,6 +10,8 @@
 	$cfg = require(__DIR__ . "/config.php");
 	require_once(__DIR__ . "/locations.php");
 	require_once(__DIR__ . "/bom-station.php");
+	require_once(__DIR__ . "/bom-rain.php");
+	require_once(__DIR__ . "/wu-station.php");
 	date_default_timezone_set($cfg["timezone"]);
 	foreach($cfg["mqtt_includes"] as $f)
 		require_once($f);
@@ -119,13 +121,16 @@
 	// following midnight. weewx's daily summaries run local midnight to midnight.
 	function logActuals()
 	{
-		global $key, $loc;
+		global $cfg, $key, $loc;
 		$db = bomDb();
-		if($db !== null && $loc["weewx_db"] == "" && $loc["bom_station"] != "")
+		if($db !== null && ($loc["source"] == "bom" || $loc["source"] == "wu"))
 		{
 			try
 			{
-				bomStationActuals($db, $key, $loc["bom_station"]);
+				if($loc["source"] == "bom")
+					bomStationActuals($db, $key, $loc["bom_station"], $loc["bom_rain_gauge"] == "");
+				else
+					wuActuals($db, $key, $loc["wu_station"], $loc["bom_rain_gauge"] == "", $cfg["wu_key"] ?? "");
 			}
 			catch(Exception $e)
 			{
@@ -133,7 +138,19 @@
 			}
 		}
 
-		if($db === null || $loc["weewx_db"] == "")
+		if($db !== null && $loc["bom_rain_gauge"] != "")
+		{
+			try
+			{
+				bomRainActuals($db, $key, $loc["bom_rain_gauge"]);
+			}
+			catch(Exception $e)
+			{
+				complain("rain gauge: " . $e->getMessage());
+			}
+		}
+
+		if($db === null || $loc["source"] != "weewx")
 			return;
 
 		try
@@ -164,6 +181,9 @@
 			"UV" => array("actual_uv_count", "actual_uv = ?, actual_uv_time = ?, actual_uv_count = ?, actual_uv_logged_at = ?"),
 			"rain" => array("actual_rain_count", "actual_rain = ?, actual_rain_count = ?, actual_rain_logged_at = ?"),
 		);
+
+		if($loc["bom_rain_gauge"] != "")
+			unset($types["rain"]);
 
 		foreach($types as $type => list($countCol, $set))
 		{
