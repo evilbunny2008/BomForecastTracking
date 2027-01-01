@@ -281,7 +281,10 @@
 		global $key;
 		if($dt->format('Y-m-d') != date('Y-m-d'))
 		{
-			complain("day 0 is " . $dt->format('Y-m-d') . ", not today; not logging");
+			// BOM can be slow to roll over to the new day; the next run gets it, so only later is it a problem.
+			if(date("G") >= 3)
+				complain("day 0 is " . $dt->format('Y-m-d') . ", not today; not logging");
+
 			return;
 		}
 
