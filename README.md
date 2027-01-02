@@ -24,6 +24,8 @@ It can track several places, each compared with your own station, one of BoM's o
 
 ## Setting up
 
+### 1. Create the database
+
 Create the database and an account for it (choose your own password):
 
     CREATE DATABASE bom;
@@ -31,15 +33,20 @@ Create the database and an account for it (choose your own password):
     GRANT SELECT, INSERT, UPDATE ON bom.* TO 'bom'@'localhost';
     GRANT SELECT ON weewx.* TO 'bom'@'localhost';
 
-Then:
+Then create the tables:
 
     mariadb bom < schema.sql
+
+### 2. Configure
+
     cp config.php.sample config.php
     chown root:www-data config.php && chmod 640 config.php
 
 Edit `config.php`. Each location's `grid` is the square BoM uses for that town, written `x/y`. This unofficial
 [description of the API](https://github.com/bremor/bureau_of_meteorology/blob/main/api%20doc/NewAPI.md) shows where it is given.
 Your grid shows roughly where you live, so keep it to yourself. `config.php` is ignored by git.
+
+### 3. Collect the forecasts
 
 Run `./bom-forecast.php` once to check it, then add it to cron as a user that can read `config.php`, for example in
 `/etc/crontab`:
@@ -49,8 +56,51 @@ Run `./bom-forecast.php` once to check it, then add it to cron as a user that ca
 `--from-cron` waits up to 5 minutes first. The 6am run is the one that counts: it replaces what was logged for the day at
 midnight. Finished days are filled in from WeeWX.
 
-Point your web server at the folder to see `index.php`. The first comparison appears the day after the first forecast.
-The page has no login, so keep it on your own network.
+### 4. Set up the web page
+
+An example for nginx, with the page at the root of its own site:
+
+```nginx
+server
+{
+	listen 443 ssl;
+	server_name bom.example.com;
+	root /path/to/BomForecastTracking;
+	index index.php;
+
+	ssl_certificate     /path/to/fullchain.pem;
+	ssl_certificate_key /path/to/privkey.pem;
+
+	location ~* \.php$
+	{
+		try_files $uri =404;
+		fastcgi_pass unix:/run/php/php-fpm.sock;
+		fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+		include fastcgi_params;
+	}
+
+	location ^~ /.git
+	{
+		deny all;
+	}
+
+	location ^~ /data/
+	{
+		deny all;
+	}
+
+	location /
+	{
+		try_files $uri $uri/ =404;
+	}
+}
+```
+
+**Keep the two `deny all` blocks**, or their equivalent in another web server. `.git` has the whole repository, including
+your local commits and any login saved in a remote's URL, and `data/` can show roughly where you are. Check it by opening
+`/.git/config` in a browser. It should be refused.
+
+The page has no login, so keep it on your own network. The first comparison appears the day after the first forecast.
 
 ## More than one location
 
